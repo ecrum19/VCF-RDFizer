@@ -12,6 +12,14 @@ on:
         description: "Optional explicit semantic Docker tag (example: 1.2.4 or v1.2.4)"
         required: false
         type: string
+      source_ref:
+        description: "Optional git ref to build (example: v1.2.4). Defaults to the ref the workflow runs on."
+        required: false
+        type: string
+      apt_mirror_host:
+        description: "Optional Ubuntu mirror (example: azure.archive.ubuntu.com) to serve archive.ubuntu.com and security.ubuntu.com when those are down. The packages are the same signed archive."
+        required: false
+        type: string
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -35,7 +43,29 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.inputs.source_ref || github.ref }}
           fetch-depth: 0
+
+      # A manual build of an older ref labels the image with that ref's commit, not the
+      # workflow's. With apt_mirror_host, archive.ubuntu.com and security.ubuntu.com resolve to
+      # the mirror during the build, so the Dockerfile itself is unchanged. apt still checks the
+      # archive's signatures.
+      - name: Resolve build source and apt hosts
+        id: source
+        env:
+          APT_MIRROR_HOST: ${{ github.event.inputs.apt_mirror_host || '' }}
+        run: |
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          hosts=""
+          if [ -n "$APT_MIRROR_HOST" ]; then
+            ip=$(getent ahostsv4 "$APT_MIRROR_HOST" | awk 'NR==1 {print $1}')
+            [ -n "$ip" ] || { echo "cannot resolve $APT_MIRROR_HOST"; exit 1; }
+            curl -sf -o /dev/null -H "Host: archive.ubuntu.com" "http://$ip/ubuntu/dists/" \
+              || { echo "$APT_MIRROR_HOST ($ip) does not serve the Ubuntu archive"; exit 1; }
+            hosts="archive.ubuntu.com:$ip,security.ubuntu.com:$ip"
+            echo "apt hosts: $hosts ($APT_MIRROR_HOST)"
+          fi
+          echo "add_hosts=$hosts" >> "$GITHUB_OUTPUT"
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
@@ -135,6 +165,8 @@ jobs:
             type=raw,value=${{ steps.version.outputs.version_tag }}
             type=raw,value=${{ steps.version.outputs.version_tag_with_v }}
             type=raw,value=latest
+          labels: |
+            org.opencontainers.image.revision=${{ steps.source.outputs.revision }}
 
       - name: Build and push
         uses: docker/build-push-action@v6
@@ -145,3 +177,4 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          add-hosts: ${{ steps.source.outputs.add_hosts }}
