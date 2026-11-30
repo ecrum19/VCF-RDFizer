@@ -25,12 +25,22 @@ PREFIX vcfc: <https://w3id.org/vcf-core/vocab#>
 # two predicates above excluded, the HG005 cell still returned ten rows -- one
 # per Number=. INFO declaration in its header. Only the Number attribute is
 # excluded; a bare "." on any other attribute is still reported.
+
+# The dot filters sit in their own group so they run before the OPTIONAL. A
+# group's FILTERs apply after its OPTIONAL, so with all of them in one group the
+# left join ran over every triple in the graph. QLever absorbs that, but the
+# COTTAS engine looks up each triple's subject: on a 10,000-record expanded
+# graph (959k triples) the check took 1,766 s or hit the 1,800 s timeout, against
+# about 37 s before the Number exclusion was added. Filtered first, the OPTIONAL
+# sees only the handful of "." rows.
 SELECT ?s ?p ?o (DATATYPE(?o) AS ?datatype)
 WHERE {
-  ?s ?p ?o .
-  FILTER(ISLITERAL(?o) && STR(?o) = ".")
-  FILTER(DATATYPE(?o) != vcfc:Null)
-  FILTER(?p NOT IN (vcfc:fieldNumber, vcfc:genotypeString))
+  {
+    ?s ?p ?o .
+    FILTER(ISLITERAL(?o) && STR(?o) = ".")
+    FILTER(DATATYPE(?o) != vcfc:Null)
+    FILTER(?p NOT IN (vcfc:fieldNumber, vcfc:genotypeString))
+  }
   OPTIONAL { ?s vcfc:attributeKey ?attributeKey }
   FILTER(?p != vcfc:attributeValue || !BOUND(?attributeKey) || STR(?attributeKey) != "Number")
 }

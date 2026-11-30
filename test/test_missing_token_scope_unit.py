@@ -115,6 +115,41 @@ class HeaderNumberAttributeTests(VerboseTestCase):
         self.assertEqual(anomaly_count(graph), 2)
 
 
+def left_joins(node) -> list:
+    """Every LeftJoin (OPTIONAL) in an rdflib SPARQL algebra tree."""
+    found = []
+    if getattr(node, "name", None) == "LeftJoin":
+        found.append(node)
+    if isinstance(node, dict):
+        for child in node.values():
+            found += left_joins(child)
+    elif isinstance(node, (list, tuple)):
+        for child in node:
+            found += left_joins(child)
+    return found
+
+
+@unittest.skipIf(rdflib is None, "rdflib is required to compile the queries")
+class FilterBeforeOptionalTests(VerboseTestCase):
+    """The dot filters must narrow the rows before the OPTIONAL joins them.
+
+    A group's FILTERs apply after its OPTIONAL. With the filters and the OPTIONAL in one
+    group, the left join ran over every triple in the graph: harmless on QLever, but the
+    COTTAS engine looks up each triple's subject. On a 10,000-record expanded graph (959k
+    triples) the check then took 1,766 s or hit the 1,800 s query timeout in v3.3.3,
+    against about 37 s in v3.1.0, before the Number exclusion was added. With the filters
+    in an inner group it takes about 31 s.
+    """
+
+    def test_the_optional_joins_only_filtered_rows(self):
+        from rdflib.plugins.sparql import prepareQuery
+
+        for path in (SAMPLE_QUERY, COUNT_QUERY):
+            joins = left_joins(prepareQuery(path.read_text(encoding="utf-8")).algebra)
+            self.assertEqual(len(joins), 1, path.name)
+            self.assertEqual(joins[0].p1.name, "Filter", path.name)
+
+
 class ExclusionTextTests(VerboseTestCase):
     """Static guarantees that hold without rdflib."""
 
