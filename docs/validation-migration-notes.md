@@ -1,6 +1,6 @@
-# Validation and the VCF Core migration
+# Validation and the *vcfcv* migration
 
-The conversion targets the **VCF Core vocabulary**
+The conversion targets the **VCF Core Vocabulary (*vcfcv*)**
 (`https://w3id.org/vcf-core/vocab#`, prefix `vcfc:`), replacing the retired
 VCF-RDFizer vocabulary (`https://w3id.org/vcf-rdfizer/vocab#`, prefix `vcfr:`),
 and follows each input's declared VCF version. The validation suite has been
@@ -47,7 +47,7 @@ itself; it is kept as a guard against someone reintroducing a second copy.
 ### 2. The census learned the new layers
 
 `expected_census` asserts an exact inventory — *these* predicates and classes
-with *these* counts and nothing else — so every family the VCF Core emitters
+with *these* counts and nothing else — so every family the *vcfcv* emitters
 added had to become derivable from the VCF. Two shared functions do that:
 
 - `emitted_header_counters(header_lines)` — header-line subclasses,
@@ -82,7 +82,7 @@ plain `"."` literal and the check reported it.
 
 ### 5. Ordinals are `xsd:integer`
 
-The fixture's `XSD_POSITIVE_INTEGER` is gone. VCF Core's
+The fixture's `XSD_POSITIVE_INTEGER` is gone. *vcfcv*'s
 `vcfc:IntegerLiteralShape` accepts `xsd:integer` and every integer-derived
 datatype with the bound applied numerically, so the ontology range and the
 shapes no longer disagree.
@@ -92,7 +92,7 @@ shapes no longer disagree.
 `parse_vcf` read each data row from `str(variant)`. htslib normalises what it
 re-serializes: a sample written `0` under `GT:DP` comes back as `0:.`, so the
 census counted a FORMAT cell the file does not contain. That made the validator
-blind to precisely the case VCF Core models deliberately — an emitter that
+blind to precisely the case *vcfcv* models deliberately — an emitter that
 *invented* the dropped field would have looked correct.
 
 `read_vcf_data_columns` now reads the data lines from the file's own text,

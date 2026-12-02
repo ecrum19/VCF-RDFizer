@@ -371,20 +371,20 @@ vcf_rdfizer.py --mode validation --input cohort.vcf.gz --rdf cohort.hdt \
 ```
 
 The cost it saves is not marginal. Measured on a 17.1M-triple graph, per
-artifact, the thirteen core queries took 17 s and the preflight set took 201 s.
+artifact, the thirteen source-comparison queries took 17 s and the preflight set took 201 s.
 If what you want is the retrieval cost of the thirteen, running everything pays
 twelve times over.
 
 **A subset does not produce a validation verdict, and that is deliberate.** The
 PASS/MISMATCH decision reads preflight gating, the sample/GT inventory and
-invariants computed across the whole query set; on a subset it could only mean
+internal consistency checks computed across the whole query set. On a subset it could only mean
 "the queries you happened to ask for agreed", which is not a statement anyone
 should be able to quote as a pass. So a subset run reports `TIMING_ONLY`, and
 `summary.json` omits `comparisonStatus` and `preflight` entirely — a consumer
 that reads a subset expecting a validation result fails to find one rather than
 misreading it.
 
-What a subset keeps is the equality check. Every selected core query is still
+What a subset keeps is the equality check. Every selected source-comparison query is still
 compared against the cyvcf2 oracle and a disagreement still fails the run, so a
 timing is never reported for an answer that was not checked.
 
@@ -564,7 +564,7 @@ FILTER-field oracle; `auto` uses `bcftools` when it is available in the image.
 
 Validation progress uses the same JSONL sidecar protocol as conversion and
 partitioned compression. It emits a `validation` task covering every
-preflight, exact-count and core query, then records each query start and completion under the
+preflight, exact-count and source-comparison query, then records each query start and completion under the
 run's temporary `.progress/` area while the host displays it through the
 normal Rich/plain progress session. `--quiet` suppresses that terminal display
 and the validator's per-query/summary stdout, but still writes command logs,
@@ -671,7 +671,7 @@ vocabulary checkout needed. `--no-shacl` turns it off; `--shacl-shapes`
 overrides the bundled shapes.
 
 `pyshacl` loads its data graph into memory, so node-level shapes -- the default
-`core` profile -- are validated **a batch of records at a time**: each batch is
+profile (`core`) -- are validated **a batch of records at a time**: each batch is
 about `--shacl-batch-triples` triples (default 500,000) of whole records plus
 the file-level triples they point at (header, sample set, definitions). Every
 constraint in such a profile judges one node from its neighbourhood, so the
@@ -681,11 +681,11 @@ per default batch, so about 5 GB with four workers.
 
 ### SPARQL constraints run once over the whole graph
 
-The `sh:sparql` constraints of the `full` profile compare records with each
+The SHACL-SPARQL constraints of the full SHACL profile (`full`) compare records with each
 other, so no batch can decide them. pyshacl evaluates each one once per focus
 node, in memory, which is why `full` used to be validated whole and gated.
 The validator now splits the shapes. pyshacl validates everything
-except the `sh:sparql` constraints, in batches as above. Each SPARQL constraint
+except the `sh:sparql` constraints, in batches as above. Each SHACL-SPARQL constraint
 then runs **once over the whole graph on a QLever index**: `$this` is left
 unbound and the shape's target is added as a pattern, so the answers are the
 violating focus nodes. Memory follows QLever's index, not the graph, and there
@@ -702,9 +702,10 @@ focus-node count and time, and every query run is kept in
 or fails makes the shape layer `EXECUTION_FAILED` unless a violation was found
 elsewhere: an unrun check is never reported as a pass.
 
-The `full` profile also carries VCF-RDFizer's own
-`vcf-rdfizer-agreement.shacl.ttl`: four SPARQL checks for derived values no VCF
-Core shape reads. `vcfc:alleleKind` must agree with the allele's lexical form,
+The full SHACL profile also carries VCF-RDFizer's own
+`vcf-rdfizer-agreement.shacl.ttl`: four SHACL-SPARQL constraints (the VCF-RDFizer
+agreement constraints) for derived values no shape of the VCF Core Vocabulary
+(*vcfcv*) reads. `vcfc:alleleKind` must agree with the allele's lexical form,
 `vcfc:contigCount` with the number of `##contig` lines, `vcfc:forAllele` with
 the item's position for Number=A and Number=R fields, and `vcfc:phasingStatus`
 with the GT string. Each mirrors the converter's own rule and tests only what
@@ -734,17 +735,17 @@ graph and on 600 random record arrangements, a third of them with gaps or repeat
 The vocabulary's own shapes are unchanged.
 
 Against pyshacl, on the 113 fault-injection graphs and both controls with the
-`full` profile, the two paths give the same verdict on all 115 and identical
+full SHACL profile, the two paths give the same verdict on all 115 and identical
 results on 113. On the two `retype_pos_as_string` graphs pyshacl reports one
 more result, from the contig-length check: rdflib compares the string POS with
 a number, where SPARQL treats the comparison as an error. Both paths fail those
 graphs. The QLever path took 338 s for the 115 graphs, against 1,318 s.
 
-On HG005 slices validated end to end with the `full` profile, and on the
-complete HG005 VCF graph (SPARQL constraints only), all on vcf-bench-3 with
+On HG005 slices validated end to end with the full SHACL profile, and on the
+complete HG005 VCF graph (SHACL-SPARQL constraints only), all on vcf-bench-3 with
 QLever given 12 GB for the slices and 20 GB for the complete graph:
 
-| Triples | QLever index (with RDFS typing) | 44 SPARQL constraints | Whole shape layer |
+| Triples | QLever index (with RDFS typing) | 44 SHACL-SPARQL constraints | Whole shape layer |
 | ---: | ---: | ---: | ---: |
 | 0.52M | 2 s | 6 s | 145 s |
 | 2.1M | 8 s | 16 s | 188 s |
@@ -758,9 +759,9 @@ pyshacl's record batches (four workers), and the 17.1M-triple run peaked at
 one Warning (VCF 4.5 recommends reference metadata), in 2 h 58 min at a peak
 of 21.4 GB. The two cardinality checks took 33 min each in 23 parts, the
 `vcfc:forAllele` agreement check 21 min, and the two lexical checks 15 min each.
-pyshacl's node-local batches were not run at that size: they need a decoded
+pyshacl's batches of the default SHACL shapes were not run at that size: they need a decoded
 copy of the graph, which that host's disk does not hold. pyshacl alone had not
-finished the `full` profile on the 0.52M-triple slice after 2.5 hours.
+finished the full SHACL profile on the 0.52M-triple slice after 2.5 hours.
 
 `--shacl-sparql-engine pyshacl` restores the in-memory path of releases up to
 3.3.2. The constraints are then validated whole with the other shapes and stay
@@ -779,26 +780,26 @@ things, and the split decides what a run can detect:
 
 The distinction matters for what you can claim. The mutation-score experiment
 injects 113 corruptions, and the query suite catches 96 (0.850). Of the 17 it
-misses, the core profile detects none: it constrains how many `sampleIndex`
-values a sample has, not whether two samples share one. The `full` profile
-detects all 17, with pyshacl and with the SPARQL constraints on QLever alike,
-for a score of 113/113. VCF Core's profiles catch 10 of them. The other seven
-change one of the four derived values only VCF-RDFizer's agreement checks read:
+misses, the default profile detects none: it constrains how many `sampleIndex`
+values a sample has, not whether two samples share one. The full SHACL profile
+detects all 17, with pyshacl and with the SHACL-SPARQL constraints on QLever alike,
+for a score of 113/113. The *vcfcv* shapes catch 10 of them. The other seven
+change one of the four derived values only VCF-RDFizer's agreement constraints read:
 `corrupt_allele_kind`, `corrupt_contig_count` and `corrupt_value_item_allele` in
 both representations, and `flip_phasing_status` in the expanded one.
 
 A shape detection counts only when a mutation adds a blocking result its
-unmutated control does not have. The condensed control passes the `full`
+unmutated control does not have. The condensed control passes the full SHACL
 profile. The expanded one fails a single check, the phase indicator of a
 haploid call, which is a converter bug held for the release after the paper
 ([shacl-engines.md](shacl-engines.md#issues-found-in-the-shapes)).
 `VCF_RDFIZER_MUTATION_SHACL=core|full` folds the shape layer into the
 harness, and `VCF_RDFIZER_MUTATION_SHACL_ENGINE=pyshacl|qlever` picks where its
-SPARQL constraints run.
+SHACL-SPARQL constraints run.
 
 `full` is not the default. Under pyshacl its two extra profiles took 33.7 s
 and 73.2 s on a 2,000-triple graph, and it is gated to sources at or below
-16 MiB. With the SPARQL constraints on QLever (the default) it applies at any
+16 MiB. With the SHACL-SPARQL constraints on QLever (the default) it applies at any
 size.
 
 ```bash
@@ -825,7 +826,7 @@ back into per-sample value resources.
 
 The suite is three independent layers - exact aggregate comparisons, a
 predicate/class census with per-record and per-value identity digests, and
-graph-integrity checks - plus optional SHACL. That is a broad net, but it is
+preflight checks - plus optional SHACL. That is a broad net, but it is
 still a net, and its holes are worth stating plainly. Every claim below is
 backed by a named mutation in
 [`test/validation_mutations.py`](../test/validation_mutations.py), so a change
@@ -855,7 +856,7 @@ correct behaviour, not a bug, but it means a custom mapping is validated more
 weakly than the default one.
 
 **SHACL conformance is checked by hand, not by this suite.** Both
-representation profiles are fully ontology-backed as of published VCF Core
+representation profiles are fully ontology-backed as of published *vcfcv*
 2.0.0, and the converter's output validates against the complete profile set —
 portable, SPARQL, consistency and all five version overlays — with zero
 violations. That check is currently a manual step rather than a test; wiring it
@@ -919,7 +920,7 @@ Results are written to the run's canonical metrics tree:
 | `comparison.json` | *Why* a run is `MISMATCH`: per query, the rows that were missing, extra, or differing |
 | `parser.json` | What the oracle independently computed **from the VCF** — the side of the comparison that does not involve RDF |
 | `sparql.json` | What the queries returned **from the graph**, normalized — the other side |
-| `preflight.json` | Which integrity gate failed on a `BLOCKED_BY_PREFLIGHT`: blank nodes, empty terms, duplicate statements, record cardinality, missing-token conformance, representation profile |
+| `preflight.json` | Which preflight check failed on a `BLOCKED_BY_PREFLIGHT`: blank nodes, empty terms, duplicate statements, record cardinality, missing-token conformance, representation profile |
 | `rdf-validation.json` | Whether the N-Triples parsed at all (`rapper -c`), and how many statements it holds |
 | `materialization.json` | How an `.hdt`/`.cottas`/`.gz` artifact was turned into N-Triples, and how many triples that yielded — the first place to look when a compressed artifact validates differently from the aggregate |
 | `manifest.json` | Provenance for a result you want to reproduce or cite: the engine and its exact argv (including QLever's), the source artifact's format and checksum, every decode step |

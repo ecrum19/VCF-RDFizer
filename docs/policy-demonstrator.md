@@ -1,7 +1,7 @@
 # Policy attachment — v0.2.0
 
 *Part of the [VCF-RDFizer documentation](README.md). Status: **implemented
-(v0.2.0)**, evaluated on real genomes in vcf-rdfizer-testing's experiment 17; walkthrough in [`examples/policy/`](../examples/policy/README.md);
+(v0.2.0)**, evaluated on real VCFs in vcf-rdfizer-testing's experiment 17. Walkthrough in [`examples/policy/`](../examples/policy/README.md),
 tests in [vcf-rdfizer-testing `plugin-tests/policy/`](https://github.com/ecrum19/vcf-rdfizer-testing/tree/main/plugin-tests).
 This is the first slice of [`privacy-policy-design.md`](privacy-policy-design.md):
 it uses that document's vocabulary and rules, implements a subset of them, and
@@ -339,7 +339,7 @@ on each of the following.
 4. A triple points at a node of the source that the view does not contain.
 
 **The VCF oracle (`--vcf`):** it reads the source VCFs as text and builds a
-minimal VCF Core graph of the fixed columns except INFO: CHROM, POS, ID, REF,
+minimal *vcfcv* graph of the fixed columns except INFO: CHROM, POS, ID, REF,
 ALT, QUAL and FILTER. It then evaluates the same policy on that graph. The
 view's records must equal the records released there **exactly**: an extra
 record is a leak, and a missing one is over-withholding.

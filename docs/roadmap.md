@@ -9,7 +9,7 @@ block something else, not by effort.
 
 ---
 
-## Resolved by the move to the VCF Core vocabulary
+## Resolved by the move to the *vcfcv* vocabulary
 
 Both items that previously blocked publication are closed. They are kept here
 briefly because the reasoning is referenced elsewhere.
@@ -19,7 +19,7 @@ briefly because the reasoning is referenced elsewhere.
 The 17 condensed-representation terms the conversion emitted without an
 ontology behind them — `CohortCallMatrix`, `FormatValueVector`, `SampleSet`,
 `VCFSample`, `VCFTextVector`, `representationProfile`, `sampleIndex` and the
-rest — are all defined in VCF Core, with SHACL shapes. Condensed graphs are
+rest — are all defined in the VCF Core Vocabulary (*vcfcv*), with SHACL shapes. Condensed graphs are
 ontology-backed and citable as linked data.
 
 ### ~~2. The SHACL / missing-value contradiction~~ — **done**
@@ -51,7 +51,7 @@ and `rdflib` as dev dependencies and access to the vocabulary's `ontology/` and
 
 ### ~~3. Ordinal datatype inconsistency in the vocabulary~~ — **done**
 
-VCF Core now supplies `vcfc:IntegerLiteralShape`, which accepts `xsd:integer`
+*vcfcv* now supplies `vcfc:IntegerLiteralShape`, which accepts `xsd:integer`
 and every integer-derived XSD datatype with the bound applied numerically. The
 ontology range and the shapes no longer disagree.
 
@@ -75,7 +75,7 @@ Small change; it makes the custom-mapping extension point actually usable.
 From [`vcf-coverage.md`](vcf-coverage.md#remaining-gaps):
 
 - **`vcfc:contigCount` is counted, not read.** No source-comparison query
-  compares the derived contig total. Since v3.3.3 the `full` shape profile
+  compares the derived contig total. Since v3.3.3 the full SHACL profile
   catches a wrong one (`vcfr:ContigCountAgreementShape`), but the default
   profile and the queries still do not.
 - **Header line values are not compared.** `q08` compares how many lines carry
@@ -132,17 +132,17 @@ conversion, so it needs its own release note.
   the version from the image's build metadata.
 - **The published shapes need three changes upstream** (the
   `vcf-rdfizer-vocabulary` repository, then re-vendored with new digests):
-  - **Prefixes:** declare `sh:prefixes`. The SPARQL constraints use `vcfc:`
+  - **Prefixes:** declare `sh:prefixes`. The SHACL-SPARQL constraints use `vcfc:`
     without declaring it, which SHACL requires. pyshacl fills it in, Rudof does
     not, and the QLever path injects it.
   - **Equivalent queries:** publish the four that VCF-RDFizer substitutes by
     digest (record order, contig contiguity, duplicate IDs, field cardinality),
     so every engine gets the scalable form.
   - **Agreement constraints:** move the four `vcfr:` constraints into a
-    vocabulary release, since they check VCF Core properties.
+    vocabulary release, since they check *vcfcv* properties.
 - **Report the three Rudof bugs** listed under item 8.
-- **The `full` profile's node-local shapes were not run on the complete HG005
-  VCF.** The SPARQL constraints were, on QLever, with no violations. pyshacl's
+- **In the full SHACL profile, the default SHACL shapes were not run on the complete HG005
+  VCF.** The SHACL-SPARQL constraints were, on QLever, with no violations. pyshacl's
   record batches need a decoded copy of the graph on disk, which vcf-bench-3
   could not hold for 657.4M triples. Writing the batches compressed, or
   streaming them, would remove that limit.
@@ -207,8 +207,8 @@ predicate, sample, genomic region, declared field or pattern), compiled to a
 release plan and enforced at the cheapest available point in the existing
 pipeline — TSV pre-filtering, emitter-time filtering, or a post-hoc pass.
 Full design in [`privacy-policy-design.md`](privacy-policy-design.md). The first
-slice, now v0.2.0 and evaluated on single-sample real genomes up to a whole
-genome, is specified in [`policy-demonstrator.md`](policy-demonstrator.md); its
+slice, now v0.2.0 and evaluated on single-sample real VCFs up to a complete
+VCF, is specified in [`policy-demonstrator.md`](policy-demonstrator.md). Its
 §10 maps later versions onto the full design's build order.
 
 Two findings from that design are worth surfacing here because they affect work
@@ -228,16 +228,16 @@ layer changes that.
 
 ### 8. A native SHACL engine (Rudof)
 
-pyshacl validates the node-local shapes a batch of records at a time, and the
-`full` profile's SPARQL constraints run once each over a QLever index. pyshacl
+pyshacl validates the default SHACL shapes a batch of records at a time, and the
+SHACL-SPARQL constraints of the full SHACL profile run once each over a QLever index. pyshacl
 stays because every published result was produced with it. Rudof 0.3.39, a Rust
 engine, was evaluated as its replacement. Given RDFS typing and declared
 prefixes, it reaches pyshacl's verdict on every fault-injection graph with the
-core profile, and on 113 of 115 with the full one, where the two differences are
-explained. It is about 24 times faster on the core profile, with the same
+default profile, and on 113 of 115 with the full SHACL profile, where the two differences are
+explained. It is about 24 times faster on the default profile, with the same
 memory per triple.
 
-Porting means running Rudof on the record batches, keeping the SPARQL
+Porting means running Rudof on the record batches, keeping the SHACL-SPARQL
 constraints on QLever, and shipping its binary in the image. Three Rudof issues
 need reporting upstream first: right-associative `a - b + c`, a blank-node
 `$this` pre-bound with `VALUES`, and `xsd:int` not compared with `xsd:integer`.

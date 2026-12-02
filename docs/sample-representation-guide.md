@@ -104,7 +104,7 @@ Expanded mode makes each value easy to address directly:
 
 The VCF file is marked with
 `vcfc:representationProfile vcfc:ExpandedRepresentation`, so a consumer can
-identify the graph shape explicitly. The SPARQL SHACL profile enforces that a
+identify the graph shape explicitly. The *vcfcv* `vocabulary-sparql` constraints enforce that a
 graph never carries both profiles at once.
 
 ### Expanded growth

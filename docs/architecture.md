@@ -93,7 +93,7 @@ whose size is the product of its dimensions.
 | `append_header_representation_rdf` | Header-line subclasses, the ordered `HeaderAttribute` resources every structured line needs, and the INFO/FORMAT/FILTER/ALT/contig/META/SAMPLE/PEDIGREE declaration properties | RML cannot choose a class per row, nor decompose one angle-bracketed cell into an ordered set of resources |
 | `emit_record_detail` | `ID`, `ALT`, `QUAL`, `FILTER`, `infoRaw` (each may be the missing token); their decompositions (`RecordIdentifier`, `filterStatus` with its `FilterCode` resources, the ordered `FormatKey` list); the allele layer (`ReferenceAllele`/`AltAllele`, breakends, symbolic types); structured `InfoFieldValue` with its `FieldValueItem` decomposition; and the SV carriers | RML cannot type the missing token per row, cannot switch a literal's datatype on a declared `Type`, and the allele, decomposition and value-item layers would need variants × alleles, variants × components and variants × INFO-keys helper tables |
 
-The exception count did not change with the move to the VCF Core vocabulary, but
+The exception count did not change with the move to the VCF Core Vocabulary (*vcfcv*), but
 what each emitter covers grew considerably: the vocabulary models the VCF 4.5
 logical model in full, and almost all of the additions are decompositions of a
 single source cell, which is exactly the category RML cannot express.

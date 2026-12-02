@@ -305,12 +305,12 @@ A `GT` value that is not in the `vcfc:GenotypeString` lexical space produces no
 `vcfc:GenotypeShape`.
 
 The file declares which shape it carries via `vcfc:representationProfile`, so a
-consumer can branch on it before querying. The SPARQL SHACL profile enforces
-that a graph never mixes the two.
+consumer can branch on it before querying. The *vcfcv* `vocabulary-sparql`
+constraints enforce that a graph never mixes the two.
 
 ## 4a. VCF versions
 
-VCF Core ships one SHACL overlay per VCF version (4.1 through 4.5), each scoped
+*vcfcv* ships one SHACL overlay per VCF version (4.1 through 4.5), each scoped
 by the file's `vcfc:fileFormat`, plus an optional `vcfc:VCF4xFile` subclass that
 activates that version's gate. The conversion follows the version of each input.
 
@@ -331,7 +331,7 @@ vcf-rdfizer --mode full -i ./cohort.vcf.gz --vcf-version 4.3 -o ./results
 The run log states which version was used and how it was chosen — `(detected)`,
 `(forced)`, or a warning that the declaration was not recognized.
 
-**VCF 4.0 is not recognized.** VCF Core claims no 4.0 conformance overlay, so a
+**VCF 4.0 is not recognized.** *vcfcv* claims no 4.0 conformance overlay, so a
 4.0 file converts with the newest supported rules — nothing representable is
 dropped — but no `vcfc:VCF4xFile` class is emitted, so the graph never claims a
 version gate that cannot be checked. The same applies to a missing or malformed
@@ -468,7 +468,7 @@ the missing token, which is exactly why they can stay in the RML mapping while
 - **No cross-file merging.** Each VCF produces its own graph.
 
 Two entries that used to be in this list no longer belong here, because the move
-to the VCF Core vocabulary added both:
+to the *vcfcv* vocabulary added both:
 
 - **Structural variants are modelled.** Symbolic ALTs, breakends and `*` are
   classified by `vcfc:alleleKind`, given a `vcfc:svType` where the identifier is

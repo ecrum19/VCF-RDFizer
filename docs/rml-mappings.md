@@ -79,7 +79,7 @@ helper-table consumers works in both modes.
 ## 3. What a custom mapping does *not* control
 
 This is the part most easily missed, and it grew with the move to the VCF Core
-vocabulary. Several families of triple are emitted by the wrapper, not by RML,
+Vocabulary (*vcfcv*). Several families of triple are emitted by the wrapper, not by RML,
 and they appear in your graph regardless of your mapping.
 
 The split follows one rule:
@@ -189,7 +189,7 @@ failure on every custom run — but it means a custom mapping is validated less
 thoroughly than the default one, and you should know that before treating a
 `PASS` as equivalent.
 
-Graph-integrity preflights (blank nodes, empty terms, duplicate statements) and
+Preflight checks (blank nodes, empty terms, duplicate statements) and
 SHACL are mapping-independent and still apply in full.
 
 ## 5. Worked start
@@ -225,7 +225,7 @@ Recommendations that come from experience rather than from the checker:
 ## 6. SHACL
 
 The SHACL constraints are maintained in the vocabulary repository, not here.
-VCF Core ships two profiles:
+*vcfcv* ships two profiles:
 
 - `shacl/vcf-core-vocabulary.shacl.ttl` — the portable profile: required
   structural links, VCF 4.5 lexical patterns, and field type/arity constraints.
@@ -258,4 +258,4 @@ constraint compares the datatype IRI exactly. This converter emits
 - [Validation](validation.md) — what changes under a custom mapping
 - [`rules/README.md`](../rules/README.md) — the mapping directory itself
 - [Validation migration notes](validation-migration-notes.md) — what the move to
-  VCF Core leaves to do in the validation suite
+  *vcfcv* leaves to do in the validation suite

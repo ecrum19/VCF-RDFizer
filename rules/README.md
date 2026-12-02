@@ -18,7 +18,7 @@ See "Custom RML Mappings" in the top-level `README.md` for the full contract.
 
 - `default_rules.ttl`
   - Active default mapping for this repository.
-  - Targets the VCF Core vocabulary (`https://w3id.org/vcf-core/vocab#`,
+  - Targets the VCF Core Vocabulary (*vcfcv*, `https://w3id.org/vcf-core/vocab#`,
     prefix `vcfc:`), which replaces the retired
     `https://w3id.org/vcf-rdfizer/vocab#`. No version IRI is pinned.
   - Uses template TSV paths:

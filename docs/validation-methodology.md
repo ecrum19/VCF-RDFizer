@@ -77,7 +77,7 @@ has to evade all of them:
    against what the VCF implies (`q09`, `q10`), and per-record and per-value
    identity digests (`q11`–`q13`). Catches missing, extraneous, permuted and
    altered data that leaves distributions intact.
-3. **Graph integrity** — blank nodes, empty or whitespace-only terms, and
+3. **Preflight checks** — blank nodes, empty or whitespace-only terms, and
    duplicated statements. Catches malformed emission with no reference to the
    VCF's contents.
 4. **SHACL** — the shapes the vocabulary publishes, checked with `pyshacl` via
@@ -98,9 +98,13 @@ a plain literal instead of `xsd:decimal`/`vcfc:Null`; `##fileDate` untyped
 instead of `xsd:date`) and one of which is a contradiction inside the
 vocabulary itself, recorded in [`vcf-coverage.md`](vcf-coverage.md).
 
-`pyshacl` loads its data graph into memory, so node-level shapes are validated
-a batch of records at a time (see [`validation.md`](validation.md#shacl));
-shapes with SPARQL constraints compare records and are validated whole.
+`pyshacl` loads its data graph into memory, so the default SHACL shapes are
+validated a batch of records at a time (see [`validation.md`](validation.md#shacl)).
+SHACL-SPARQL constraints compare records with each other, so no batch can decide
+them. Each one runs once over the whole graph on a QLever index, with no size
+gate (see [`validation.md`](validation.md#sparql-constraints-run-once-over-the-whole-graph)).
+`--shacl-sparql-engine pyshacl` still validates them in memory with the other
+shapes, gated by graph size.
 
 ### Identity digests, and why they are histograms
 
@@ -154,7 +158,7 @@ The same normalisation reaches the data lines, and cost a second fix. The census
 read each record from `str(variant)`, which restores a trailing FORMAT field the
 file omitted: a sample written `0` under `GT:DP` comes back as `0:.`, so the
 oracle counted a cell the file does not contain. That made the validator blind
-to exactly the case VCF Core models on purpose - an emitter that *invented* the
+to exactly the case the VCF Core Vocabulary (*vcfcv*) models on purpose - an emitter that *invented* the
 dropped field would have looked correct. The census now reads the data lines
 from the file's own text too, alongside the cyvcf2 reader, and asserts the two
 stay aligned rather than silently miscounting if one skips a line.

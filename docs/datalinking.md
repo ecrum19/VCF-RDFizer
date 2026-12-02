@@ -2,7 +2,7 @@
 
 VCF-RDFizer can now connect its graph to external resources through three tiers
 of linker plug-in. The output is a separate N-Triples linkset: enabling linking
-does not change the aggregate, its compression inputs, or the core validation
+does not change the aggregate, its compression inputs, or the source-comparison
 queries. This is an initial implementation of
 [`datalinking-design.md`](datalinking-design.md), with the remaining work listed
 in §8 below.

@@ -20,12 +20,12 @@ VCF-RDFizer is a Docker-first CLI wrapper for:
 4. Data linking, which writes a provenance-tracked side-graph of external links
 5. Policy attachment, which applies ODRL policies to files, regions and variants and writes checked release views
 
-The conversion targets the **VCF Core vocabulary**, published at
+The conversion targets the **VCF Core Vocabulary (*vcfcv*)**, published at
 [https://w3id.org/vcf-core/vocab#](https://w3id.org/vcf-core/vocab#) (prefix
 `vcfc:`). It replaces the retired VCF-RDFizer vocabulary
 (`https://w3id.org/vcf-rdfizer/vocab#`), which is not redirected: that namespace
-serves a deprecation document linking every former term to its successor. VCF
-Core is a semantic target any conversion system can adopt, and its version line
+serves a deprecation document linking every former term to its successor.
+*vcfcv* is a semantic target any conversion system can adopt, and its version line
 is independent of this converter's — the emitted IRIs reference the namespace,
 not a pinned version.
 
@@ -308,7 +308,7 @@ finite value and `vcfc:VCFFloat` for the `INF`/`INFINITY`/`NAN` spellings.
 
 ### VCF versions
 
-VCF Core ships a SHACL overlay per VCF version (4.1–4.5). The converter detects
+*vcfcv* ships a SHACL overlay per VCF version (4.1–4.5). The converter detects
 each input's version from its `##fileformat` line — required to be the first
 line of a conforming VCF — and follows it **per input**, so a directory of mixed
 versions converts correctly without any flag. The version selects the

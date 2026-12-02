@@ -79,7 +79,7 @@ deciding whether the tool fits your problem, read
   *measured* rather than asserted: the mutation-testing harness, why known gaps
   are assertions rather than comments, and how to reproduce the score.
 - **[Validation migration notes](validation-migration-notes.md)** — what the
-  move to the VCF Core vocabulary leaves to do in the validation suite, and how
+  move to the VCF Core Vocabulary (*vcfcv*) leaves to do in the validation suite, and how
   the converter's SHACL conformance was verified in the meantime.
 
 ### Where it is going

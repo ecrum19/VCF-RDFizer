@@ -77,7 +77,7 @@ joinable with normalized external resources, which is the central problem the
 declared assembly is recorded but not used for anything.
 
 **Structural variants and genotypes are no longer lexical-only.** Moving the
-target to the VCF Core vocabulary closed three gaps that used to be listed here:
+target to the VCF Core Vocabulary (*vcfcv*) closed three gaps that used to be listed here:
 symbolic ALTs, breakends and `*` are now classified and parsed; `Number=A/R/G/P`
 values are decomposed into per-allele `vcfc:FieldValueItem` resources; and `GT`
 is parsed into ordered allele calls with an explicit phasing status. The `ID`,
@@ -109,7 +109,7 @@ omitted and the values remain as ordinary INFO values. Emitting a partial
 carrier would produce a resource that fails its SHACL shape, which is worse than
 not producing it.
 
-**VCF 4.0 has no conformance overlay.** VCF Core supplies version overlays for
+**VCF 4.0 has no conformance overlay.** *vcfcv* supplies version overlays for
 4.1 through 4.5 only. A 4.0 file converts with the newest supported rules, so
 nothing representable is dropped, but it gets no `vcfc:VCF4xFile` class and its
 graph is only checked by the version-neutral profiles. The same applies to a
@@ -209,12 +209,12 @@ catalogue growing means nothing.
 undetected. **Header line values are not compared** — only how many lines carry
 each key, their types, and the structured attributes lifted out of them.
 
-**The `full` shape profile is opt-in.** The `core` profile is on by default.
-pyshacl validates the node-local shapes a batch of records at a time, and the
-`full` profile's SPARQL constraints run once each over a QLever index, so
+**The full SHACL profile (`full`) is opt-in.** Without it, the default profile (`core`) applies.
+pyshacl validates the default SHACL shapes a batch of records at a time, and the
+SHACL-SPARQL constraints of the full SHACL profile run once each over a QLever index, so
 neither holds the graph in memory. That index carries the RDFS typing that
 shapes target (domain, range, subclass and subproperty), not the full RDFS
-closure pyshacl computes. Four published SPARQL constraints run as linear
+closure pyshacl computes. Four published SHACL-SPARQL constraints run as linear
 equivalents rather than as written ([validation.md](validation.md#sparql-constraints-run-once-over-the-whole-graph)).
 
 **QLever's argv is a moving target.** Its CLI has changed across releases; the
@@ -223,7 +223,7 @@ argv is recorded in every report so a future divergence is diagnosable.
 
 ## 7. Vocabulary
 
-**VCF Core is published at 2.0.0** (`https://w3id.org/vcf-core/vocab#`) and
+***vcfcv* is published at 2.0.0** (`https://w3id.org/vcf-core/vocab#`) and
 covers VCF 4.1 through 4.5. The three constraints listed here previously — the
 condensed terms being undefined, the `ALT=.` shape contradiction, and the
 ordinal datatype disagreement — are all resolved in that release. What remains:
@@ -233,7 +233,7 @@ file converts with the newest supported rules, so nothing representable is
 dropped, but it gets no `vcfc:VCF4xFile` class and only the version-neutral
 profiles check it. Reported in the run log, never assumed silently.
 
-**The converter's version table is a copy.** VCF Core publishes
+**The converter's version table is a copy.** *vcfcv* publishes
 `ontology/versions/registry.json` as the source of truth for version-scoped
 behaviour; the converter keeps its own dependency-free copy so it runs without
 the vocabulary checked out.
@@ -266,7 +266,7 @@ spans only. The link report counts these records per linker
 (`skipped_records`). Check it before relying on such a prohibition, or add a
 `vcfp:RegionSelector` over the same coordinates. Up to v3.3.0 the gene linkers
 also skipped `*` alleles, which released 13 records in cancer-predisposition
-genes to a research view of one whole genome; v3.3.1 links them.
+genes to a research view of one complete VCF, and v3.3.1 links them.
 
 **No disclosure control.** Conversion is all-or-nothing: every sample, every
 genotype, every header line and every free-text `Description` goes into the
@@ -287,9 +287,9 @@ The plan is [`privacy-policy-design.md`](privacy-policy-design.md), which is
 explicit that what it offers is *governed release*, not anonymization. Its first
 slice exists as [`vcf-rdfizer-policy`](policy-demonstrator.md) v0.2.0: ODRL
 policies on files and on declared graph selections (region, variant and linked
-selectors ship; others are Turtle declarations), verified release views, after
-conversion, in memory or against a SPARQL endpoint (evaluated up to a whole
-genome). It changes none of the points above for a
+selectors ship, and others are Turtle declarations), verified release views, after
+conversion, in memory or against a SPARQL endpoint (evaluated up to a complete
+VCF). It changes none of the points above for a
 graph produced by a normal conversion.
 
 **No clinical claims.** The tool transcribes a VCF. It does not interpret,

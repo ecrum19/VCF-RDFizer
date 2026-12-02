@@ -1,18 +1,18 @@
 # SHACL engines: what was measured, and porting to Rudof
 
-The shape layer uses pyshacl for every node-local shape, validated a batch of
-records at a time, and QLever for the `full` profile's `sh:sparql` constraints,
+The shape layer uses pyshacl for the default SHACL shapes, validated a batch of
+records at a time, and QLever for the SHACL-SPARQL constraints of the full SHACL profile (`full`),
 each run once over the whole graph ([validation.md](validation.md#sparql-constraints-run-once-over-the-whole-graph)).
 pyshacl stays because it is the engine every published result was produced
 with. This page records the evaluation behind that split, and what replacing
 pyshacl with a native engine would take. That replacement is future work
 ([roadmap item 8](roadmap.md#8-a-native-shacl-engine-rudof)).
 
-## Why the full profile did not scale
+## Why the full SHACL profile did not scale
 
-The full profile was gated at 10M triples because pyshacl holds the graph in
+The full SHACL profile was gated at 10M triples because pyshacl holds the graph in
 memory. Measuring it showed a second, larger problem, independent of the
-engine: four of VCF Core's 40 SPARQL constraints grow faster than the graph.
+engine: four of the 40 SHACL-SPARQL constraints of the VCF Core Vocabulary (*vcfcv*) grow faster than the graph.
 
 | Constraint | As published | Cost |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ engine: four of VCF Core's 40 SPARQL constraints grow faster than the graph.
 | Non-missing record IDs are unique | pairs records on the ID before dropping `.`, which most IDs are | O(n²) |
 | Field cardinality (INFO and FORMAT) | sample OPTIONALs outside the FORMAT branch, so an INFO value matches every sample | values × samples |
 
-On 100 and 300 HG005 records, Rudof took 5.1 s and 122 s for the full profile,
+On 100 and 300 HG005 records, Rudof took 5.1 s and 122 s for the full SHACL profile,
 close to the cube of the record count. On 3,000 records (0.52M triples) Rudof
 did not finish it in four hours, and pyshacl had not after 2.5 hours. The validator now replaces the four
 with linear equivalents, which agree with the published queries on every
@@ -38,7 +38,7 @@ binary needs glibc 2.39.
 ### Parity with pyshacl
 
 On the 115 fault-injection graphs (113 mutations and two controls), with the
-core and full profiles, Rudof gives pyshacl's verdict once three things are
+default and full SHACL profiles, Rudof gives pyshacl's verdict once three things are
 supplied:
 
 1. **RDFS typing.** Rudof does no inference. pyshacl validates with the
@@ -46,12 +46,12 @@ supplied:
    that relies on a superclass. The typing the validator already writes for
    QLever (`shacl_sparql.write_rdfs_typing`) plus the vocabulary's triples is
    enough. A full RDFS closure is not: it over-generates, with 358 results across the graphs.
-2. **Declared prefixes.** The published SPARQL constraints carry no
+2. **Declared prefixes.** The published SHACL-SPARQL constraints carry no
    `sh:prefixes`. pyshacl supplies the shapes file's prefixes, and Rudof stops
    with "Prefix not found". `shacl_sparql.with_prefixes` does the same job.
 3. **A workaround for its arithmetic** (below).
 
-With those, the core profile agrees on every graph. The full profile gives a
+With those, the default profile agrees on every graph. The full SHACL profile gives a
 different verdict on two graphs, the two blank-node mutations (issue 2 below).
 Rudof ran all 690 of its runs in about 2 minutes, against about 25 minutes for
 pyshacl's 230.
@@ -64,11 +64,11 @@ pyshacl's 230.
 | 3,000 records | 0.52M | full, published | over 4 h | over 2.5 h |
 | 3,000 records | 0.52M | full, linear equivalents | 611 s, 1.42 GB | |
 
-Rudof is about 24 times faster than pyshacl on the core profile, with the same
+Rudof is about 24 times faster than pyshacl on the default profile, with the same
 memory per triple, so it would still need the record batches. On the full
-profile it evaluates each SPARQL constraint once per focus node, like pyshacl,
+SHACL profile it evaluates each SHACL-SPARQL constraint once per focus node, like pyshacl,
 and three field-value constraints each took over 120 s on 3,000 records. Its
-endpoint mode does the same over HTTP: 1,671 queries for the core profile on
+endpoint mode does the same over HTTP: 1,671 queries for the default profile on
 300 records. Whole-graph queries on QLever ran all 40 in 4 s on the 0.52M-triple slice.
 
 ### Issues found in Rudof 0.3.39
@@ -76,7 +76,7 @@ endpoint mode does the same over HTTP: 1,671 queries for the core profile on
 To report upstream:
 
 1. **`a - b + c` is parsed as `a - (b + c)`.** SPARQL arithmetic is
-   left-associative. 17 item-count expressions in the full profile have this
+   left-associative. 17 item-count expressions in the full SHACL profile have this
    form (`STRLEN(x) - STRLEN(REPLACE(x, ",", "")) + 1`), so every one returns
    the wrong count. Rewriting each as `a - (b - 1)` works around it.
 2. **A blank-node `$this` is pre-bound with `VALUES`.** `VALUES` cannot hold a
@@ -97,7 +97,7 @@ the `sh:or` of `NullLiteralShape`. The cause is not confirmed.
 
 1. Run Rudof on each record batch in place of pyshacl, with the typing and the
    vocabulary's triples added to the batch.
-2. Keep the SPARQL constraints on QLever. Rudof's per-focus-node evaluation
+2. Keep the SHACL-SPARQL constraints on QLever. Rudof's per-focus-node evaluation
    gains nothing there.
 3. Read Rudof's Turtle report into the same result list, and check it against
    pyshacl on every fault-injection graph, as the QLever layer is checked.
@@ -130,7 +130,7 @@ For the vocabulary ([vcf-rdfizer-vocabulary](https://github.com/ecrum19/vcf-rdfi
    status, with `PhasingStatusAgreementShape` following). The fix changes the
    RDF of every haploid call (chrX and chrY in male samples, mitochondrial
    calls), so it is held for the release after the paper. Until then the
-   expanded fixture's clean control fails the full profile on that one check,
+   expanded fixture's clean control fails the full SHACL profile on that one check,
    and the mutation harness counts a shape detection only when a mutation adds
    a violation its control does not have. The steps are in
    [roadmap item 9](roadmap.md#9-fixes-held-until-after-the-papers-submission).

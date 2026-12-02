@@ -16,7 +16,7 @@ Two independent questions per row, deliberately kept apart:
   not by inspection.
 
 Last measured mutation score: **96/113 (85%)** across 60 distinct mutations,
-measured against the VCF Core vocabulary. Regenerate with:
+measured against the VCF Core Vocabulary (*vcfcv*). Regenerate with:
 
 ```bash
 VCF_RDFIZER_MUTATION_REPORT=mutation-score.json \
@@ -24,7 +24,7 @@ VCF_RDFIZER_MUTATION_REPORT=mutation-score.json \
 ```
 
 The score fell from 97% because the denominator grew, not because anything
-regressed: the migration added 18 mutations covering the layers VCF Core
+regressed: the migration added 18 mutations covering the layers *vcfcv*
 introduced, and 10 of those are recorded gaps. That is the methodology working
 as intended — a new capability that nothing checks shows up as a lower score
 rather than as silent confidence. Every gap is listed under
@@ -161,8 +161,8 @@ conformant graph.
 | Missing-token policy | `preflight_missing_token_conformance`, fatal under `--strict-conformance` | `plain_dot_literal` |
 | Representation profile | `preflight_representation_profile` | `wrong_representation_profile` |
 | Record count | q01/q02/q04 totals | `drop_record`, `duplicate_record` |
-| Record order (`vcfc:recordIndex`) | SPARQL SHACL profile: uniqueness, nondecreasing POS within CHROM, contiguous CHROM blocks | — |
-| Expanded/condensed exclusivity | SPARQL SHACL profile | `wrong_representation_profile` |
+| Record order (`vcfc:recordIndex`) | *vcfcv* `vocabulary-sparql` constraints: uniqueness, nondecreasing POS within CHROM, contiguous CHROM blocks | — |
+| Expanded/condensed exclusivity | *vcfcv* `vocabulary-sparql` constraints | `wrong_representation_profile` |
 | **No extraneous triples** | `q09_predicate_census` (extra rows) | `spurious_predicate` |
 | **No blank nodes** | `preflight_blank_nodes` | `introduce_blank_node`, `blank_node_object` |
 | **No empty or whitespace-only terms** | `preflight_empty_values` | `empty_literal`, `whitespace_only_literal` |
@@ -202,7 +202,7 @@ conformant graph.
    compared against the file. No mutation targets them yet.
 5. **Ordering is checked by shapes, not by queries.** `vcfc:lineIndex` and
    `vcfc:recordIndex` are counted, but `corrupt_record_index` is undetected by
-   the query layer. The SPARQL SHACL profile enforces uniqueness, nondecreasing
+   the query layer. The *vcfcv* `vocabulary-sparql` constraints enforce uniqueness, nondecreasing
    POS within a CHROM block, and contiguous CHROM blocks, so the coverage exists
    — in a different layer.
 6. **Version overlays have no mutation.** The converter detects each input's VCF
@@ -217,7 +217,7 @@ conformant graph.
 
 ## Vocabulary alignment
 
-The conversion targets the **VCF Core vocabulary**,
+The conversion targets the ***vcfcv* vocabulary**,
 `https://w3id.org/vcf-core/vocab#` (prefix `vcfc:`), **published at 2.0.0** and
 covering VCF 4.1 through 4.5. It replaces the retired
 `https://w3id.org/vcf-rdfizer/vocab#`, which is **not** redirected: it serves a
@@ -234,7 +234,7 @@ actually contain.
 
 ### VCF version coverage
 
-VCF Core supplies a conformance overlay per VCF version, and the converter
+*vcfcv* supplies a conformance overlay per VCF version, and the converter
 follows each input's own `##fileformat` line automatically. Coverage:
 
 | Version | Overlay | Detected | Notes |
@@ -249,9 +249,9 @@ follows each input's own `##fileformat` line automatically. Coverage:
 See [`conversion.md`](conversion.md#4a-vcf-versions) for what each difference
 changes in the emitted graph.
 
-### What the converter emits, versus what VCF Core can express
+### What the converter emits, versus what *vcfcv* can express
 
-VCF Core 2.0.0 defines 338 terms. The converter emits from most of them, and its
+*vcfcv* 2.0.0 defines 338 terms. The converter emits from most of them, and its
 output is conformant, but the vocabulary can express more than the converter
 currently derives.
 
